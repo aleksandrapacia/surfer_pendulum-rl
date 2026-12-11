@@ -1,0 +1,13 @@
+config,env,seed,return_,ep_len,fall_rate,mean_abs_angle
+lr_1e-4,SurferPendulumGym-v0,0,-33.69972746223211,23.45,1.0,0.48289195
+lr_1e-4,SurferPendulumGym-v0,1,-33.96419235169888,25.1,1.0,0.49081874
+lr_3e-4 (default),SurferPendulumGym-v0,0,-29.378048742562534,37.2,1.0,0.4032035
+lr_3e-4 (default),SurferPendulumGym-v0,1,-19.74977515861392,56.75,1.0,0.30272505
+lr_1e-3,SurferPendulumGym-v0,0,89.95250823050738,191.25,0.05,0.11805408
+lr_1e-3,SurferPendulumGym-v0,1,90.8155009124428,191.05,0.05,0.10384923
+ent_0.01,SurferPendulumGym-v0,0,-24.648437647521497,45.15,1.0,0.3230169
+ent_0.01,SurferPendulumGym-v0,1,-20.699180899560453,56.85,1.0,0.33454987
+ent_0.1,SurferPendulumGym-v0,0,-17.988410076871514,60.65,1.0,0.2525717
+ent_0.1,SurferPendulumGym-v0,1,-18.058379775285722,63.45,1.0,0.27788565
+gamma_0.9,SurferPendulumGym-v0,0,-14.581768074631691,81.4,1.0,0.27681112
+gamma_0.9,SurferPendulumGym-v0,1,-14.550301876664161,67.9,1.0,0.2559346
