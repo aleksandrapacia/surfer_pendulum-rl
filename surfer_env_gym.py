@@ -374,12 +374,12 @@ class SurferPendulumEnv(Env):
         surf.blit(hud_bg, (12, 12))
 
         angle_deg = math.degrees(th)
-        status = "UPADEK!" if abs(th) > math.pi / 2 else "BALANS"
-        status_col = (255, 107, 107) if status == "UPADEK!" else (134, 239, 172)
+        status = "FAILURE!" if abs(th) > math.pi / 2 else "BALANCED"
+        status_col = (255, 107, 107) if status == "FAILURE!" else (134, 239, 172)
 
-        surf.blit(font.render(f"Kat: {angle_deg:+.1f} deg", True, (248, 250, 252)), (22, 18))
+        surf.blit(font.render(f"Degree: {angle_deg:+.1f} deg", True, (248, 250, 252)), (22, 18))
         surf.blit(
-            font.render(f"Krok: {self.step_count}/{self.max_steps}", True, (248, 250, 252)),
+            font.render(f"Step: {self.step_count}/{self.max_steps}", True, (248, 250, 252)),
             (22, 38),
         )
         surf.blit(font.render(f"Status: {status}", True, status_col), (22, 56))
