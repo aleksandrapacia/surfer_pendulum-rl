@@ -4,9 +4,6 @@ structure of Gymnasium's own environments: sectioned docstring, ``reset`` and
 ``step`` contract, rendering split into ``_render_gui``, and registration
 below the class. The 200-step limit is applied by ``gymnasium.make``.
 """
-"""
-Main code
-"""
 
 from __future__ import annotations
 
@@ -148,7 +145,8 @@ class SurferPendulumEnv(Env):
             low=-self.max_torque, high=self.max_torque, shape=(1,), dtype=np.float32
         )
         high = np.array([1.0, 1.0, self.max_speed, 2.0, 2.0], dtype=np.float32)
-        self.observation_space = spaces.Box(low=-high, high=high, dtype=np.float32)
+        self.observation_space = spaces.Box(
+            low=-high, high=high, dtype=np.float32)
 
         self.state = None
         self.t = 0.0
@@ -179,7 +177,8 @@ class SurferPendulumEnv(Env):
         wave_val, _ = self._get_wave(self.t)
         wave_torque = self.wave_strength * wave_val
 
-        costs = angle_normalize(th) ** 2 + 0.1 * (thdot ** 2) + 0.001 * (u ** 2)
+        costs = angle_normalize(th) ** 2 + 0.1 * \
+            (thdot ** 2) + 0.001 * (u ** 2)
         balance_bonus = 0.5 if abs(angle_normalize(th)) < 0.25 else 0.0
         reward = float(-costs + balance_bonus)
 
@@ -244,10 +243,13 @@ class SurferPendulumEnv(Env):
             pygame.font.init()
             if mode == "human":
                 pygame.display.init()
-                self.screen = pygame.display.set_mode((self.screen_dim, self.screen_dim))
-                pygame.display.set_caption("Surfer na fali (Custom Pendulum-v1)")
+                self.screen = pygame.display.set_mode(
+                    (self.screen_dim, self.screen_dim))
+                pygame.display.set_caption(
+                    "Surfer na fali (Custom Pendulum-v1)")
             else:
-                self.screen = pygame.Surface((self.screen_dim, self.screen_dim))
+                self.screen = pygame.Surface(
+                    (self.screen_dim, self.screen_dim))
 
         if self.clock is None:
             self.clock = pygame.time.Clock()
@@ -274,7 +276,8 @@ class SurferPendulumEnv(Env):
         drift = (self.t * 12) % (w + 160) - 80
         for cx_off, cy_base, scale in [(drift - 120, 85, 1.0), (drift + 110, 130, 0.75)]:
             pygame.draw.ellipse(
-                cloud_surf, (255, 255, 255, 175), (cx_off, cy_base, 95 * scale, 28 * scale)
+                cloud_surf, (255, 255, 255, 175), (cx_off,
+                                                   cy_base, 95 * scale, 28 * scale)
             )
             pygame.draw.ellipse(
                 cloud_surf,
@@ -296,7 +299,8 @@ class SurferPendulumEnv(Env):
         front_poly = [(0, h)]
         for x in range(0, w + 8, 8):
             phase = (x / 75.0) - (self.t * self.wave_freq)
-            y = base_y - 26 * math.sin(phase) - 10 * math.sin(2.3 * phase + 0.7)
+            y = base_y - 26 * math.sin(phase) - 10 * \
+                math.sin(2.3 * phase + 0.7)
             front_crest.append((x, y))
             front_poly.append((x, y))
         front_poly.append((w, h))
@@ -310,12 +314,14 @@ class SurferPendulumEnv(Env):
         pygame.draw.lines(surf, (235, 250, 255), False, front_crest, 5)
         for i, (fx, fy) in enumerate(front_crest[::3]):
             if (i + int(self.t * 15)) % 2 == 0:
-                pygame.draw.circle(surf, (255, 255, 255), (int(fx), int(fy - 3)), 3)
+                pygame.draw.circle(surf, (255, 255, 255),
+                                   (int(fx), int(fy - 3)), 3)
 
         cx = w // 2
         center_phase = (cx / 75.0) - (self.t * self.wave_freq)
         cy = int(
-            base_y - 26 * math.sin(center_phase) - 10 * math.sin(2.3 * center_phase + 0.7)
+            base_y - 26 * math.sin(center_phase) - 10 *
+            math.sin(2.3 * center_phase + 0.7)
         )
         slope = -0.35 * math.cos(center_phase)
 
@@ -326,8 +332,10 @@ class SurferPendulumEnv(Env):
         p_nose = (cx + cos_s * half_len, cy + sin_s * half_len - 5)
         board_pts = [
             (p_tail[0] - sin_s * half_thick, p_tail[1] + cos_s * half_thick),
-            (p_nose[0] - sin_s * (half_thick * 0.6), p_nose[1] + cos_s * (half_thick * 0.6)),
-            (p_nose[0] + sin_s * (half_thick * 0.6), p_nose[1] - cos_s * (half_thick * 0.6)),
+            (p_nose[0] - sin_s * (half_thick * 0.6),
+             p_nose[1] + cos_s * (half_thick * 0.6)),
+            (p_nose[0] + sin_s * (half_thick * 0.6),
+             p_nose[1] - cos_s * (half_thick * 0.6)),
             (p_tail[0] + sin_s * half_thick, p_tail[1] - cos_s * half_thick),
         ]
         pygame.draw.polygon(surf, (255, 190, 11), board_pts)
@@ -349,8 +357,10 @@ class SurferPendulumEnv(Env):
         head_x = shoulder_x + math.sin(th) * 20
         head_y = shoulder_y - math.cos(th) * 20
 
-        pygame.draw.line(surf, (29, 53, 87), (foot_x, foot_y), (hip_x, hip_y), 10)
-        pygame.draw.line(surf, (230, 57, 70), (hip_x, hip_y), (shoulder_x, shoulder_y), 12)
+        pygame.draw.line(surf, (29, 53, 87),
+                         (foot_x, foot_y), (hip_x, hip_y), 10)
+        pygame.draw.line(surf, (230, 57, 70), (hip_x, hip_y),
+                         (shoulder_x, shoulder_y), 12)
 
         arm_spread = 34
         left_hand = (
@@ -361,25 +371,35 @@ class SurferPendulumEnv(Env):
             shoulder_x + math.cos(th) * arm_spread,
             shoulder_y + math.sin(th) * arm_spread + 8,
         )
-        pygame.draw.line(surf, (230, 57, 70), (shoulder_x, shoulder_y), left_hand, 6)
-        pygame.draw.line(surf, (230, 57, 70), (shoulder_x, shoulder_y), right_hand, 6)
-        pygame.draw.circle(surf, (255, 205, 160), (int(left_hand[0]), int(left_hand[1])), 5)
-        pygame.draw.circle(surf, (255, 205, 160), (int(right_hand[0]), int(right_hand[1])), 5)
-        pygame.draw.circle(surf, (255, 205, 160), (int(head_x), int(head_y)), 12)
-        pygame.draw.circle(surf, (180, 120, 80), (int(head_x), int(head_y)), 12, 2)
+        pygame.draw.line(surf, (230, 57, 70),
+                         (shoulder_x, shoulder_y), left_hand, 6)
+        pygame.draw.line(surf, (230, 57, 70),
+                         (shoulder_x, shoulder_y), right_hand, 6)
+        pygame.draw.circle(surf, (255, 205, 160),
+                           (int(left_hand[0]), int(left_hand[1])), 5)
+        pygame.draw.circle(surf, (255, 205, 160),
+                           (int(right_hand[0]), int(right_hand[1])), 5)
+        pygame.draw.circle(surf, (255, 205, 160),
+                           (int(head_x), int(head_y)), 12)
+        pygame.draw.circle(surf, (180, 120, 80),
+                           (int(head_x), int(head_y)), 12, 2)
 
         font = pygame.font.SysFont("arial", 16, bold=True)
         hud_bg = pygame.Surface((195, 72), pygame.SRCALPHA)
-        pygame.draw.rect(hud_bg, (15, 23, 42, 155), (0, 0, 195, 72), border_radius=8)
+        pygame.draw.rect(hud_bg, (15, 23, 42, 155),
+                         (0, 0, 195, 72), border_radius=8)
         surf.blit(hud_bg, (12, 12))
 
         angle_deg = math.degrees(th)
         status = "UPADEK!" if abs(th) > math.pi / 2 else "BALANS"
-        status_col = (255, 107, 107) if status == "UPADEK!" else (134, 239, 172)
+        status_col = (255, 107, 107) if status == "UPADEK!" else (
+            134, 239, 172)
 
-        surf.blit(font.render(f"Kat: {angle_deg:+.1f} deg", True, (248, 250, 252)), (22, 18))
+        surf.blit(font.render(
+            f"Kat: {angle_deg:+.1f} deg", True, (248, 250, 252)), (22, 18))
         surf.blit(
-            font.render(f"Krok: {self.step_count}/{self.max_steps}", True, (248, 250, 252)),
+            font.render(
+                f"Krok: {self.step_count}/{self.max_steps}", True, (248, 250, 252)),
             (22, 38),
         )
         surf.blit(font.render(f"Status: {status}", True, status_col), (22, 56))
@@ -414,10 +434,12 @@ gym.register(
 if __name__ == "__main__":
     from gymnasium.wrappers import TimeLimit
 
-    env = TimeLimit(SurferPendulumEnv(render_mode="human"), max_episode_steps=200)
+    env = TimeLimit(SurferPendulumEnv(
+        render_mode="human"), max_episode_steps=200)
     obs, _ = env.reset(seed=42)
     for _ in range(300):
-        obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+        obs, reward, terminated, truncated, info = env.step(
+            env.action_space.sample())
         if terminated or truncated:
             obs, _ = env.reset()
     env.close()

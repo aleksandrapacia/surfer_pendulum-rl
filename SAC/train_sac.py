@@ -5,9 +5,6 @@
     python train_sac.py plot    # learning curves + results table
 
 """
-import sys
-from pathlib import Path
-
 import gymnasium as gym
 import matplotlib.pyplot as plt
 import numpy as np
@@ -16,9 +13,15 @@ from stable_baselines3 import SAC
 from stable_baselines3.common.callbacks import EvalCallback
 from stable_baselines3.common.monitor import Monitor
 
-import surfer_env  # noqa: F401  registers SurferPendulum-v0
+import sys
+from pathlib import Path
 
-ENVS = ["SurferPendulum-v0", "Pendulum-v1"]
+# surfer_env_gym.py lives in the parent folder of SAC/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import surfer_env_gym  # noqa: F401  registers SurferPendulumGym-v0
+
+ENVS = ["SurferPendulumGym-v0", "Pendulum-v1"]
 SEEDS = [0, 1, 2]
 FINAL_STEPS = 30_000
 SWEEP_STEPS = 20_000
@@ -128,7 +131,7 @@ def plot():
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "final"
     if mode == "sweep":
-        run("sweep", SWEEP, ["SurferPendulum-v0"], SWEEP_SEEDS, SWEEP_STEPS)
+        run("sweep", SWEEP, ["SurferPendulumGym-v0"], SWEEP_SEEDS, SWEEP_STEPS)
     elif mode == "final":
         # config name "best" is what plot() looks for
         run("final", {"best": BEST_HP}, ENVS, SEEDS, FINAL_STEPS)
