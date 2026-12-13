@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
 import surfer_env  # noqa: F401  registers SurferPendulum-v0
 
 ENVS = ["SurferPendulum-v0", "Pendulum-v1"]
-OUT = HERE.parent
+OUT = HERE.parent / "outputs"
 SEEDS = [0, 1, 2]
 FINAL_STEPS = 30_000
 SWEEP_STEPS = 20_000

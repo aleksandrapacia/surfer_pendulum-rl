@@ -2,3 +2,5 @@ gymnasium>=1.0
 numpy
 pygame
 stable-baselines3
+pandas
+matplotlib

@@ -1,8 +1,10 @@
 """SAC part of the project.
 
-    python train_sac.py sweep   # small hyperparameter sweep on SurferPendulum-v0
-    python train_sac.py final   # best config, both envs, several seeds
-    python train_sac.py plot    # learning curves + results table
+Run from the project root:
+
+    python outputs/sac/train_sac.py sweep   # small hyperparameter sweep on SurferPendulum-v0
+    python outputs/sac/train_sac.py final   # best config, both envs, several seeds
+    python outputs/sac/train_sac.py plot    # learning curves + results table
 
 """
 import sys
@@ -16,7 +18,14 @@ from stable_baselines3 import SAC
 from stable_baselines3.common.callbacks import EvalCallback
 from stable_baselines3.common.monitor import Monitor
 
+HERE = Path(__file__).resolve()
+ROOT = HERE.parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import surfer_env  # noqa: F401  registers SurferPendulum-v0
+
+OUT = HERE.parent / "outputs"
 
 ENVS = ["SurferPendulum-v0", "Pendulum-v1"]
 SEEDS = [0, 1, 2]
@@ -51,11 +60,12 @@ def train(env_id, seed, steps, tag, hp):
     )
     cb = EvalCallback(
         make(env_id), n_eval_episodes=5, eval_freq=2_000,
-        log_path=f"logs/{name}", deterministic=True,
+        log_path=str(ROOT / "logs" / name), deterministic=True,
     )
     model.learn(steps, callback=cb)
-    Path(f"models/{tag}").mkdir(parents=True, exist_ok=True)
-    model.save(f"models/{name}")
+    out = ROOT / "models" / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    model.save(out)
     return model
 
 
@@ -92,7 +102,8 @@ def run(tag, configs, envs, seeds, steps):
                 rows.append(dict(config=cfg_name, env=env_id, seed=seed,
                                  **evaluate(m, env_id)))
     df = pd.DataFrame(rows)
-    df.to_csv(f"results_{tag}.csv", index=False)
+    OUT.mkdir(parents=True, exist_ok=True)
+    df.to_csv(OUT / f"results_{tag}.csv", index=False)
     print(df.groupby(["config", "env"]).mean(numeric_only=True).round(3))
     return df
 
@@ -102,7 +113,7 @@ def plot():
     for env_id in ENVS:
         curves = []
         for seed in SEEDS:
-            f = Path(f"logs/final/best/{env_id}_s{seed}/evaluations.npz")
+            f = ROOT / "logs" / "sac" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz"
             if f.exists():
                 d = np.load(f)
                 curves.append((d["timesteps"], d["results"].mean(axis=1)))
@@ -118,9 +129,10 @@ def plot():
     ax.set_title("SAC learning curves (mean ± std over seeds)")
     ax.legend()
     fig.tight_layout()
-    fig.savefig("sac_learning_curves.png", dpi=150)
+    OUT.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / "sac_learning_curves.png", dpi=150)
 
-    df = pd.read_csv("results_final.csv")
+    df = pd.read_csv(OUT / "results_final.csv")
     print(df.groupby("env")[["return_", "ep_len", "fall_rate", "mean_abs_angle"]]
           .agg(["mean", "std"]).round(3))
 
