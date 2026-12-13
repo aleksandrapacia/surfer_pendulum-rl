@@ -20,16 +20,14 @@ from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.noise import NormalActionNoise
 
 HERE = Path(__file__).resolve()
-ROOT = HERE.parents[1]
-if not (ROOT / "surfer_env.py").exists() and (HERE.parents[2] / "surfer_env.py").exists():
-    ROOT = HERE.parents[2]
+ROOT = HERE.parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import surfer_env  # noqa: F401  registers SurferPendulum-v0
 
 ENVS = ["SurferPendulum-v0", "Pendulum-v1"]
-OUT = ROOT / "outputs" / "td3" / "outputs"
+OUT = HERE.parent
 SEEDS = [0, 1, 2]
 FINAL_STEPS = 30_000
 SWEEP_STEPS = 20_000
@@ -149,14 +147,25 @@ def run(tag, configs, envs, seeds, steps):
     return df
 
 
+def _find_eval_file(env_id, seed):
+    candidates = [
+        ROOT / "logs" / "td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz",
+        ROOT / "logs_td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz",
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+    return None
+
+
 def plot():
     fig, ax = plt.subplots(figsize=(7, 4))
     colors = ["C0", "C1"]
     for idx, env_id in enumerate(ENVS):
         curves = []
         for seed in SEEDS:
-            f = ROOT / "logs" / "td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz"
-            if f.exists():
+            f = _find_eval_file(env_id, seed)
+            if f is not None:
                 d = np.load(f)
                 curves.append((d["timesteps"], d["results"].mean(axis=1)))
         if not curves:
@@ -186,8 +195,12 @@ def plot():
     fig.savefig(OUT / "td3_learning_curves.png", dpi=150)
     plt.close(fig)
 
-    csv_path = OUT / "results_td3_final.csv"
-    if csv_path.exists():
+    csv_candidates = [
+        OUT / "results_td3_final.csv",
+        ROOT / "results_td3_final.csv",
+    ]
+    csv_path = next((p for p in csv_candidates if p.exists()), None)
+    if csv_path is not None:
         df = pd.read_csv(csv_path)
         print(
             df.groupby("env")[["return_", "ep_len", "fall_rate", "mean_abs_angle"]]
@@ -197,7 +210,13 @@ def plot():
 
 
 def watch(seed=0, episodes=5):
-    model_path = ROOT / "models" / "td3" / "final" / "best" / f"SurferPendulum-v0_s{seed}"
+    candidates = [
+        ROOT / "models" / "td3" / "final" / "best" / f"SurferPendulum-v0_s{seed}.zip",
+        ROOT / "models_td3" / "final" / "best" / f"SurferPendulum-v0_s{seed}.zip",
+    ]
+    model_path = next((p for p in candidates if p.exists()), None)
+    if model_path is None:
+        raise FileNotFoundError(f"Brak zapisanego modelu dla seed={seed}")
     model = TD3.load(model_path)
     env = gym.make("SurferPendulum-v0", render_mode="human")
     for episode in range(episodes):
