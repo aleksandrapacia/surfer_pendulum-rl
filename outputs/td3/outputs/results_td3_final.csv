@@ -1,0 +1,7 @@
+config,env,seed,return_,ep_len,fall_rate,mean_abs_angle
+best,SurferPendulumGym-v0,0,58.70420267768204,200.0,0.0,0.16404906
+best,SurferPendulumGym-v0,1,92.79524927325546,200.0,0.0,0.08971049
+best,SurferPendulumGym-v0,2,97.25148289650679,200.0,0.0,0.071523175
+best,Pendulum-v1,0,-149.78090542871172,200.0,0.0,0.28177375
+best,Pendulum-v1,1,-151.2722952032605,200.0,0.0,0.28594843
+best,Pendulum-v1,2,-148.01470755791436,200.0,0.0,0.25690803
