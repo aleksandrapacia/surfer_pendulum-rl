@@ -1,11 +1,14 @@
-"""Surfer environment
+from __future__ import annotations
+"""Surfer environment 
 The task is the same as ``surfer_env.py``. This module only follows the
 structure of Gymnasium's own environments: sectioned docstring, ``reset`` and
 ``step`` contract, rendering split into ``_render_gui``, and registration
 below the class. The 200-step limit is applied by ``gymnasium.make``.
 """
+"""
+Main code
+"""
 
-from __future__ import annotations
 
 import math
 

@@ -1,12 +1,3 @@
-"""TD3 part of the project.
-
-Run from the project root:
-
-    python outputs/td3/train_td3.py sweep   # quick hyperparameter sweep
-    python outputs/td3/train_td3.py final   # best config, both envs, several seeds
-    python outputs/td3/train_td3.py plot    # learning curves + results table
-    python outputs/td3/train_td3.py watch   # watch the saved SurferPendulum-v0 agent
-"""
 import sys
 from pathlib import Path
 
@@ -24,9 +15,9 @@ ROOT = HERE.parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import surfer_env  # noqa: F401  registers SurferPendulum-v0
+import surfer_env_gym  # noqa: F401  registers SurferPendulumGym-v0
 
-ENVS = ["SurferPendulum-v0", "Pendulum-v1"]
+ENVS = ["SurferPendulumGym-v0", "Pendulum-v1"]
 OUT = HERE.parent / "outputs"
 SEEDS = [0, 1, 2]
 FINAL_STEPS = 30_000
@@ -69,11 +60,13 @@ def train(env_id, seed, steps, tag, hp):
         verbose=0,
         **params,
     )
+    log_dir = ROOT / "logs" / name
+    log_dir.mkdir(parents=True, exist_ok=True)
     cb = EvalCallback(
         eval_env,
         n_eval_episodes=5,
         eval_freq=2_000,
-        log_path=str(ROOT / "logs" / name),
+        log_path=str(log_dir),
         deterministic=True,
     )
     model.learn(steps, callback=cb)
@@ -95,7 +88,7 @@ def _rollout_metrics(env, act_fn, n_episodes=20, seed=1000):
             R += r
             L += 1
             a.append(abs(np.arctan2(obs[1], obs[0])))
-            fell = fell or info.get("fallen", False)
+            fell = fell or bool(info.get("fallen", False))
             done = term or trunc
         rets.append(R)
         lens.append(L)
@@ -110,7 +103,6 @@ def _rollout_metrics(env, act_fn, n_episodes=20, seed=1000):
 
 
 def evaluate(model, env_id, n_episodes=20, seed=1000):
-    """Metrics that are comparable across environments."""
     env = gym.make(env_id)
     stats = _rollout_metrics(
         env,
@@ -123,7 +115,6 @@ def evaluate(model, env_id, n_episodes=20, seed=1000):
 
 
 def evaluate_random(env_id, n_episodes=20, seed=1000):
-    """Baseline metrics with random actions."""
     env = gym.make(env_id)
     stats = _rollout_metrics(env, lambda obs: env.action_space.sample(), n_episodes, seed)
     env.close()
@@ -150,12 +141,10 @@ def run(tag, configs, envs, seeds, steps):
 def _find_eval_file(env_id, seed):
     candidates = [
         ROOT / "logs" / "td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz",
+        ROOT / "logs" / "td3" / "final" / f"{env_id}_s{seed}" / "evaluations.npz",
         ROOT / "logs_td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz",
     ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
+    return next((p for p in candidates if p.exists()), None)
 
 
 def plot():
@@ -211,14 +200,15 @@ def plot():
 
 def watch(seed=0, episodes=5):
     candidates = [
-        ROOT / "models" / "td3" / "final" / "best" / f"SurferPendulum-v0_s{seed}.zip",
-        ROOT / "models_td3" / "final" / "best" / f"SurferPendulum-v0_s{seed}.zip",
+        ROOT / "models" / "td3" / "final" / "best" / f"SurferPendulumGym-v0_s{seed}.zip",
+        ROOT / "models" / "td3" / "final" / f"SurferPendulumGym-v0_s{seed}.zip",
+        ROOT / "models_td3" / "final" / "best" / f"SurferPendulumGym-v0_s{seed}.zip",
     ]
     model_path = next((p for p in candidates if p.exists()), None)
     if model_path is None:
         raise FileNotFoundError(f"Brak zapisanego modelu dla seed={seed}")
     model = TD3.load(model_path)
-    env = gym.make("SurferPendulum-v0", render_mode="human")
+    env = gym.make("SurferPendulumGym-v0", render_mode="human")
     for episode in range(episodes):
         obs, _ = env.reset(seed=episode)
         done = False
@@ -235,7 +225,7 @@ def watch(seed=0, episodes=5):
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "final"
     if mode == "sweep":
-        run("sweep", SWEEP, ["SurferPendulum-v0"], SWEEP_SEEDS, SWEEP_STEPS)
+        run("sweep", SWEEP, ["SurferPendulumGym-v0"], SWEEP_SEEDS, SWEEP_STEPS)
     elif mode == "final":
         run("final", {"best": BEST_HP}, ENVS, SEEDS, FINAL_STEPS)
     elif mode == "plot":

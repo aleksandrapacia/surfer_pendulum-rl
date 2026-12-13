@@ -1,0 +1,7 @@
+config,env,seed,return_,ep_len,fall_rate,mean_abs_angle
+lr_1e-3 (default),SurferPendulumGym-v0,0,97.64169596284628,200.0,0.0,0.06941414
+lr_1e-3 (default),SurferPendulumGym-v0,1,85.12774322144688,200.0,0.0,0.14108282
+lr_3e-4,SurferPendulumGym-v0,0,62.56661407276988,200.0,0.0,0.1614208
+lr_3e-4,SurferPendulumGym-v0,1,87.44491135701537,200.0,0.0,0.117918886
+noise_0.1,SurferPendulumGym-v0,0,66.18735570907593,200.0,0.0,0.14108789
+noise_0.1,SurferPendulumGym-v0,1,95.09526284337043,200.0,0.0,0.11177363
