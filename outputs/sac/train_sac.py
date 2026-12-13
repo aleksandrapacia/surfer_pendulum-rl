@@ -50,7 +50,7 @@ def make(env_id):
 
 
 def train(env_id, seed, steps, tag, hp):
-    name = f"sac/{tag}/{env_id}_s{seed}"
+    name = f"{tag}/{env_id}_s{seed}"
     params = dict(learning_rate=3e-4, ent_coef="auto", gamma=0.99)
     params.update(hp)
     model = SAC(
