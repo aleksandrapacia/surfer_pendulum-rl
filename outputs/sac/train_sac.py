@@ -46,10 +46,17 @@ SWEEP = {
 
 
 def make(env_id):
+    """Build the environment and record each episode's return and length."""
     return Monitor(gym.make(env_id))
 
 
 def train(env_id, seed, steps, tag, hp):
+    """Train one SAC agent for ``steps`` and save it under ``models/``.
+
+    Past steps are kept in a replay buffer and reused. Every 2,000 steps
+    the current policy is scored on 5 episodes. Those scores are the
+    points on the learning curve.
+    """
     name = f"{tag}/{env_id}_s{seed}"
     params = dict(learning_rate=3e-4, ent_coef="auto", gamma=0.99)
     params.update(hp)
@@ -93,6 +100,7 @@ def evaluate(model, env_id, n_episodes=20, seed=1000):
 
 
 def run(tag, configs, envs, seeds, steps):
+    """Train each config and seed, then write ``results_<tag>.csv``."""
     rows = []
     for cfg_name, hp in configs.items():
         for env_id in envs:
@@ -109,6 +117,12 @@ def run(tag, configs, envs, seeds, steps):
 
 
 def plot():
+    """Save the SAC learning curves for the surfer and for Pendulum-v1.
+
+    Each line is the mean over the three seeds. The band is one standard
+    deviation. The surfer line sits near the top because its reward can
+    be positive, while Pendulum-v1 stays negative.
+    """
     fig, ax = plt.subplots(figsize=(7, 4))
     for env_id in ENVS:
         curves = []

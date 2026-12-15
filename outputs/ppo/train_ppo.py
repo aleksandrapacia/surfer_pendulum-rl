@@ -51,10 +51,16 @@ SWEEP = {
 
 
 def make(env_id):
+    """Build the environment and record each episode's return and length."""
     return Monitor(gym.make(env_id))
 
 
 def train(env_id, seed, steps, tag, hp):
+    """Train one PPO agent for ``steps`` and save it under ``models/``.
+
+    Every 2,000 steps the current policy is scored on 5 episodes.
+    Those scores are the points on the learning curve.
+    """
     name = f"ppo/{tag}/{env_id}_s{seed}"
     params = dict(learning_rate=3e-4, ent_coef=0.0, gamma=0.99)
     params.update(hp)
@@ -77,6 +83,11 @@ def train(env_id, seed, steps, tag, hp):
 
 
 def _rollout_metrics(env, act_fn, n_episodes=20, seed=1000):
+    """Play ``n_episodes`` and average return, length, fall rate, and lean.
+
+    ``act_fn`` chooses the torque from the current observation. The lean is
+    the absolute angle recovered from cos and sin, in radians.
+    """
     rets, lens, falls, angs = [], [], [], []
     for ep in range(n_episodes):
         obs, _ = env.reset(seed=seed + ep)
@@ -118,6 +129,7 @@ def evaluate_random(env_id, n_episodes=20, seed=1000):
 
 
 def run(tag, configs, envs, seeds, steps):
+    """Train each config and seed, then write ``results_ppo_<tag>.csv``."""
     rows = []
     for cfg_name, hp in configs.items():
         for env_id in envs:
@@ -134,6 +146,11 @@ def run(tag, configs, envs, seeds, steps):
 
 
 def plot():
+    """Save the learning curve of the final PPO runs against random actions.
+
+    The line is the mean over the three seeds. The band is one standard
+    deviation. The dashed line is an agent that picks a torque at random.
+    """
     fig, ax = plt.subplots(figsize=(7, 4))
     curves = []
     for seed in SEEDS:

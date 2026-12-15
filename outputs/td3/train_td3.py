@@ -34,10 +34,21 @@ SWEEP = {
 
 
 def make(env_id, render_mode=None):
+    """Build the environment and record each episode's return and length.
+
+    render_mode="human" opens the pygame window. Training leaves it unset.
+    """
     return Monitor(gym.make(env_id, render_mode=render_mode))
 
 
 def train(env_id, seed, steps, tag, hp):
+    """Train one TD3 agent for ``steps`` and save it under models/.
+
+    Past steps are kept in a replay buffer and reused. Gaussian noise is
+    added to the torque only while training, so the agent tries nearby
+    actions. Every 2,000 steps the policy is scored on 5 episodes with
+    that noise turned off. Those scores are the points on the learning curve.
+    """
     name = f"td3/{tag}/{env_id}_s{seed}"
     params = dict(learning_rate=1e-3, noise_sigma=0.2, policy_delay=2, gamma=0.99)
     params.update(hp)
@@ -79,6 +90,11 @@ def train(env_id, seed, steps, tag, hp):
 
 
 def _rollout_metrics(env, act_fn, n_episodes=20, seed=1000):
+    """Play n_episodes and average return, length, fall rate, and lean.
+
+    act_fn chooses the torque from the current observation. The lean is
+    the absolute angle recovered from cos and sin, in radians.
+    """
     rets, lens, falls, angs = [], [], [], []
     for ep in range(n_episodes):
         obs, _ = env.reset(seed=seed + ep)
@@ -103,6 +119,7 @@ def _rollout_metrics(env, act_fn, n_episodes=20, seed=1000):
 
 
 def evaluate(model, env_id, n_episodes=20, seed=1000):
+    """Score a trained policy on n_episodes, with exploration noise off."""
     env = gym.make(env_id)
     stats = _rollout_metrics(
         env,
@@ -115,6 +132,7 @@ def evaluate(model, env_id, n_episodes=20, seed=1000):
 
 
 def evaluate_random(env_id, n_episodes=20, seed=1000):
+    """Same metrics with no learning: each torque is drawn at random."""
     env = gym.make(env_id)
     stats = _rollout_metrics(env, lambda obs: env.action_space.sample(), n_episodes, seed)
     env.close()
@@ -122,6 +140,7 @@ def evaluate_random(env_id, n_episodes=20, seed=1000):
 
 
 def run(tag, configs, envs, seeds, steps):
+    """Train each config and seed, then write results_td3_<tag>.csv """
     rows = []
     for cfg_name, hp in configs.items():
         for env_id in envs:
@@ -139,6 +158,10 @@ def run(tag, configs, envs, seeds, steps):
 
 
 def _find_eval_file(env_id, seed):
+    """Return the learning-curve file for one seed, or None if it is missing.
+
+    Older runs saved the log in a different folder, so a few paths are tried.
+    """
     candidates = [
         ROOT / "logs" / "td3" / "final" / "best" / f"{env_id}_s{seed}" / "evaluations.npz",
         ROOT / "logs" / "td3" / "final" / f"{env_id}_s{seed}" / "evaluations.npz",
@@ -148,6 +171,12 @@ def _find_eval_file(env_id, seed):
 
 
 def plot():
+    """Save the TD3 learning curves for the surfer and for Pendulum-v1.
+
+    Each solid line is the mean over the three seeds. The band is one
+    standard deviation. Each dashed line is an agent that picks a torque
+    at random in that same environment.
+    """
     fig, ax = plt.subplots(figsize=(7, 4))
     colors = ["C0", "C1"]
     for idx, env_id in enumerate(ENVS):
@@ -199,6 +228,7 @@ def plot():
 
 
 def watch(seed=0, episodes=5):
+    """Open the surfer window and play a trained TD3 policy."""
     candidates = [
         ROOT / "models" / "td3" / "final" / "best" / f"SurferPendulumGym-v0_s{seed}.zip",
         ROOT / "models" / "td3" / "final" / f"SurferPendulumGym-v0_s{seed}.zip",

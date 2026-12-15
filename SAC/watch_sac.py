@@ -5,7 +5,6 @@
     python watch_sac.py --env Pendulum-v1    # the original environment
     python watch_sac.py --model path/to/model.zip
 
-Close the window or press Ctrl+C in the terminal to stop.
 """
 import argparse
 
@@ -22,6 +21,11 @@ import surfer_env_gym  # noqa: F401  registers SurferPendulumGym-v0
 
 
 def watch(model_path, env_id, episodes):
+    """Open the window and play a trained SAC policy for ``episodes``.
+
+    The torque is chosen without exploration noise. ``(FELL)`` is printed
+    when the surfer leans past 90 degrees and the episode ends early.
+    """
     model = SAC.load(model_path)
     env = gym.make(env_id, render_mode="human")
     for ep in range(episodes):

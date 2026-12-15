@@ -22,95 +22,60 @@ def angle_normalize(x: float) -> float:
 
 
 class SurferPendulumEnv(Env):
-    """Surfer balancing on a wave, built from Pendulum-v1.
+    """A surfer balancing on a wave. Built from Gymnasium's Pendulum-v1.
 
-    ## Description
+    The surfer is a pole that starts almost upright. The agent applies a
+    torque to keep it there. Two sine waves push the pole, so the balance
+    point keeps moving.
 
-    A surfer is an inverted pendulum standing on a moving wave. The agent applies
-    a torque to keep the surfer upright. Two sine waves add an extra torque, so
-    the balance point keeps shifting.
+    What changed from Pendulum-v1:
 
-    Compared with Pendulum-v1:
+    - A wave, the sum of two sine waves, adds an extra torque.
+    - The agent also sees the wave and how fast the wave is changing.
+    - Staying close to upright earns a bonus of +0.5.
+    - Leaning past 90 degrees is a fall: 25 points are subtracted and the
+      episode ends.
 
-    - The wave disturbance is the sum of two sine waves.
-    - The observation adds the current wave value and its rate of change.
-    - Standing inside a small angle earns a bonus. Leaning past ±90° is a fall:
-      the reward is reduced and the episode terminates.
+    Action
+        One number, the torque, between -2 and 2.
 
-    ## Action Space
+    What the agent sees
+        Five numbers. An angle of 0 means upright.
 
-    The action is a ``ndarray`` with shape ``(1,)`` and dtype ``float32``.
-    It is the torque applied to the surfer, in ``[-2.0, 2.0]``.
+        0. cos of the lean, from -1 to 1
+        1. sin of the lean, from -1 to 1
+        2. angular velocity, from -8 to 8
+        3. wave value, from -2 to 2
+        4. how fast the wave is changing, from -2 to 2
 
-    ## Observation Space
+    Start
+        The lean is drawn at random between -0.2 and 0.2 radians
+        (about ±11 degrees). The angular velocity is drawn between
+        -0.3 and 0.3. The wave clock starts at 0.
 
-    The observation is a ``ndarray`` with shape ``(5,)`` and dtype ``float32``.
+    Reward
+        Formula for reward in presentation
 
-    | Index | Observation                         | Min  | Max |
-    |-------|-------------------------------------|------|-----|
-    | 0     | cos(theta)                          | -1   | 1   |
-    | 1     | sin(theta)                          | -1   | 1   |
-    | 2     | Angular velocity                    | -8   | 8   |
-    | 3     | Wave value                          | -2   | 2   |
-    | 4     | Wave rate of change                 | -2   | 2   |
+        The cost is 0 when the pole is upright, still, and no torque is
+        used. Leaning, spinning, or pushing makes it negative. A bonus of
+        +0.5 is added while the lean stays under 0.25 radians (about 14
+        degrees). A fall subtracts 25.
 
-    ``theta`` is the lean angle in radians. ``0`` is upright.
+    When the episode ends
+        The surfer leans past ±90 degrees and falls, or 200 steps pass.
+        Gymnasium stops the episode at 200 steps.
 
-    ## Starting State
+        step() reports fallen=True on the step that crossed 90 degrees.
+        reset() reports no extra information.
 
-    ``theta`` is drawn uniformly from ``[-0.2, 0.2]`` and the angular velocity
-    from ``[-0.3, 0.3]``. The wave clock and the step counter start at ``0``.
+    Settings
+        g is gravity. Default 10, the same as Pendulum-v1.
+        wave_strength is how hard the wave pushes. Default 1.4.
+        wave_freq is how fast the wave repeats. Default 2.0.
 
-    ## Rewards
-
-    Let ``th`` be the lean wrapped to ``[-pi, pi]``, ``thdot`` the angular
-    velocity, and ``u`` the applied torque.
-
-    ``reward = -(th² + 0.1 * thdot² + 0.001 * u²)``
-
-    A bonus of ``+0.5`` is added while ``abs(th) < 0.25``.
-    A fall (``abs(th) > pi/2`` after the step) subtracts ``25``.
-
-    ## Episode End
-
-    The episode ends if the following happens:
-
-    - Termination:
-        1. The surfer leans past ±90° (``pi/2`` radians) and falls into the water.
-
-    - Truncation (using the time-limit wrapper added by ``gymnasium.make``):
-        1. The episode reaches 200 steps.
-
-    ## Information
-
-    ``step()`` returns a dict with the following key:
-    - ``fallen``: ``True`` when this step crossed ±90°.
-
-    ``reset()`` returns an empty dict.
-
-    ## Arguments
-
-    ```python
-    import gymnasium as gym
-    import surfer_env_gym  # registers SurferPendulumGym-v0
-
-    gym.make(
-        "SurferPendulumGym-v0",
-        render_mode=None,
-        g=10.0,
-        wave_strength=1.4,
-        wave_freq=2.0,
-    )
-    ```
-
-    * ``g``: gravity, in m/s². Default ``10.0``, the same value as Pendulum-v1.
-    * ``wave_strength``: scale of the wave torque. Default ``1.4``.
-    * ``wave_freq``: base frequency of the wave. Default ``2.0``.
-
-    ## Version History
-
-    * v0: Pendulum-v1 with a wave disturbance, a five-value observation,
-      a balance bonus, and termination on a fall.
+        import gymnasium as gym
+        import surfer_env_gym  # registers SurferPendulumGym-v0
+        gym.make("SurferPendulumGym-v0")
     """
 
     metadata = {
@@ -125,6 +90,12 @@ class SurferPendulumEnv(Env):
         wave_strength: float = 1.4,
         wave_freq: float = 2.0,
     ):
+        """Set the pole, the wave, and the limits of what the agent can do.
+
+        The action is one torque in [-2, 2]. The observation is five numbers:
+        cos and sin of the lean, angular velocity, the wave, and how fast
+        the wave is changing.
+        """
         self.max_speed = 8.0
         self.max_torque = 2.0
         self.dt = 0.05
@@ -153,7 +124,7 @@ class SurferPendulumEnv(Env):
         self.step_count = 0
 
     def _get_wave(self, t: float) -> tuple[float, float]:
-        """Return the wave signal and its rate of change at time ``t``."""
+        """Return the wave signal and its rate of change at time."""
         w1 = math.sin(self.wave_freq * t)
         w2 = 0.4 * math.sin(2.3 * self.wave_freq * t + 0.7)
         wave_val = w1 + w2
@@ -164,6 +135,7 @@ class SurferPendulumEnv(Env):
         return float(wave_val), float(wave_vel)
 
     def _get_obs(self) -> np.ndarray:
+        """Return the five numbers the agent sees right now."""
         theta, theta_dot = self.state
         wave_val, wave_vel = self._get_wave(self.t)
         return np.array(
@@ -172,6 +144,14 @@ class SurferPendulumEnv(Env):
         )
 
     def step(self, action):
+        """Move the pole one step, then return what the agent sees and the reward.
+
+        The wave torque is added to the agent's torque. The reward penalises
+        lean, spin, and effort, and adds 0.5 while the lean stays under
+        0.25 radians. Past plus/minus 90 degrees the reward drops by 25 and the
+        episode ends. The fourth return value stays False because the
+        200-step limit is applied by gymnasium.make, not here.
+        """
         th, thdot = self.state
         u = float(np.clip(action, -self.max_torque, self.max_torque)[0])
         wave_val, _ = self._get_wave(self.t)
@@ -208,6 +188,11 @@ class SurferPendulumEnv(Env):
         seed: int | None = None,
         options: dict | None = None,
     ):
+        """Start a new episode near upright and return the first observation.
+
+        The lean is random in [-0.2, 0.2] radians and the angular velocity
+        in [-0.3, 0.3]. The wave clock goes back to 0.
+        """
         super().reset(seed=seed)
         self.state = self.np_random.uniform(low=[-0.2, -0.3], high=[0.2, 0.3]).astype(
             np.float32
@@ -220,6 +205,7 @@ class SurferPendulumEnv(Env):
         return self._get_obs(), {}
 
     def render(self):
+        """Draw the current frame, or warn if no render mode was chosen."""
         if self.render_mode is None:
             if self.spec is not None:
                 gym.logger.warn(
@@ -231,6 +217,11 @@ class SurferPendulumEnv(Env):
         return self._render_gui(self.render_mode)
 
     def _render_gui(self, mode):
+        """Draw the sky, the wave, the pole, and the angle and step readout.
+
+        ``mode="human"`` updates the pygame window. Any other mode returns
+        the frame as an image array.
+        """
         try:
             import pygame
         except ImportError as e:
@@ -413,6 +404,7 @@ class SurferPendulumEnv(Env):
         )
 
     def close(self):
+        """Close the pygame window if one was opened."""
         if self.screen is not None:
             import pygame
 
